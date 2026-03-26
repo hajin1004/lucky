@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUCKY 6:4 BOX</title>
+    <style>
+        body { background-color: #000; color: #fff; font-family: -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        .container { text-align: center; padding: 20px; width: 100%; max-width: 400px; }
+        .lucky-btn { 
+            background: linear-gradient(45deg, #f4c20d, #bf953f); 
+            color: #000; border: none; padding: 25px 0; width: 100%; 
+            font-size: 26px; font-weight: bold; border-radius: 15px; 
+            cursor: pointer; box-shadow: 0 0 20px rgba(244, 194, 13, 0.5);
+            transition: 0.3s; animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        .info { margin-top: 30px; color: #666; font-size: 13px; line-height: 1.6; }
+        .video-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; z-index: 100; }
+        video { max-width: 100%; max-height: 100%; }
+    </style>
+</head>
+<body>
+    <div id="main-content" class="container">
+        <h1 style="margin-bottom: 40px; color: #f4c20d;">🎰 LUCKY BOX</h1>
+        <button class="lucky-btn" onclick="startLucky()"> 🎁 </button>
+        <div class="info">
+            오늘의 행운을 확인하세요!<br>
+            (60% 영상 / 40% 아이템)<br>
+            <small style="opacity: 0.5;">이 포스팅은 쿠팡 파트너스 활동의 일환으로 수수료를 제공받을 수 있습니다.</small>
+        </div>
+    </div>
+
+    <script>
+        // --- [데이터 설정] ---
+        const videoLinks = [
+            "https://example.com/video1.mp4", // 실제 3TB 영상 주소들로 교체하세요
+            "https://example.com/video2.mp4"
+        ];
+        const adLinks = [
+            "https://link.coupang.com/a/dLXD5X",
+            "https://link.coupang.com/a/dN4QKg"
+        ];
+
+        let retryCount = 0;
+        let timeoutTimer;
+
+        // --- [1. 하루 랜덤 기회 제한 로직] ---
+        function checkLimit() {
+            const today = new Date().toDateString();
+            const lastDate = localStorage.getItem('lastDate');
+            
+            // 오늘 처음 접속이면 제한 횟수를 7~10 사이로 랜덤 설정
+            if (lastDate !== today) {
+                const randomLimit = Math.floor(Math.random() * 4) + 7; // 7, 8, 9, 10 중 하나
+                localStorage.setItem('lastDate', today);
+                localStorage.setItem('dailyLimit', randomLimit);
+                localStorage.setItem('clickCount', '0');
+            }
+
+            let limit = parseInt(localStorage.getItem('dailyLimit'));
+            let count = parseInt(localStorage.getItem('clickCount'));
+
+            if (count >= limit) {
+                alert("오늘은 너무 많이 시도하셨습니다! 잠시 후 광고로 이동합니다.");
+                setTimeout(() => {
+                    window.location.href = adLinks[Math.floor(Math.random() * adLinks.length)];
+                }, 1000); // 1초 뒤 광고 이동
+                return false;
+            }
+
+            localStorage.setItem('clickCount', count + 1);
+            return true;
+        }
+
+        // --- [2. 영상 재생 및 5초 감시 로직] ---
+        function playVideo(url) {
+            clearTimeout(timeoutTimer); // 이전 타이머 초기화
+            document.getElementById('main-content').style.display = 'none';
+            
+            let overlay = document.getElementById('video-player') || document.createElement('div');
+            overlay.id = 'video-player';
+            overlay.className = 'video-overlay';
+            document.body.appendChild(overlay);
+
+            overlay.innerHTML = `<video id="luckyVideo" autoplay playsinline controls><source src="${url}" type="video/mp4"></video>`;
+            const video = document.getElementById('luckyVideo');
+
+            // [핵심] 5초 이내에 영상이 재생되지 않으면 다음 영상으로 교체
+            timeoutTimer = setTimeout(() => {
+                if (video.paused || video.readyState < 3) { 
+                    console.log("5초 타임아웃: 다음 영상으로 교체");
+                    switchToNextVideo();
+                }
+            }, 5000);
+
+            // 영상 로딩 에러 시 즉시 교체
+            video.onerror = () => switchToNextVideo();
+            
+            // 영상 재생 성공 시 타이머 해제
+            video.onplaying = () => clearTimeout(timeoutTimer);
+        }
+
+        function switchToNextVideo() {
+            if (retryCount < 5) {
+                retryCount++;
+                playVideo(videoLinks[Math.floor(Math.random() * videoLinks.length)]);
+            } else {
+                alert("연결이 원활하지 않아 추천 아이템으로 이동합니다.");
+                window.location.href = adLinks[Math.floor(Math.random() * adLinks.length)];
+            }
+        }
+
+        // --- [3. 메인 버튼 실행] ---
+        function startLucky() {
+            if (!checkLimit()) return;
+
+            const rand = Math.random();
+            if (rand < 0.6) {
+                retryCount = 0;
+                playVideo(videoLinks[Math.floor(Math.random() * videoLinks.length)]);
+            } else {
+                window.location.href = adLinks[Math.floor(Math.random() * adLinks.length)];
+            }
+        }
+    </script>
+</body>
+</html>
